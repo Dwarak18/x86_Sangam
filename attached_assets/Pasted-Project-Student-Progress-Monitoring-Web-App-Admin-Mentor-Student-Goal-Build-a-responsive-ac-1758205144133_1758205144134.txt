@@ -1,0 +1,164 @@
+Project: Student Progress Monitoring Web App — Admin / Mentor / Student
+
+Goal
+Build a responsive, accessible web application that tracks students’ daily/weekly tasks, progress targets, and performance. Roles: Admin, Mentor, Student. The app includes a calendar (like GitHub/LeetCode) showing daily tasks, realtime updates from mentors to mentees, rich statistics (group & individual), target/goal tracking, and a gamified perks/rewards system for task completion. The UI should be modern, interactive, and data-dense but easy to read.
+
+High-level requirements
+- Platforms: responsive web (desktop-first, but fully functional on mobile).
+- Tech suggestions (optional): React + TypeScript, Tailwind CSS, Vite/Next.js, Node.js + Express or NestJS, PostgreSQL (or MongoDB if flexible), Redis for caching/notifications, WebSocket (Socket.IO) for realtime updates, Charting: Recharts or Chart.js, Calendar: custom or FullCalendar integration.
+- Authentication & authz: JWT + refresh tokens, role-based access control (Admin, Mentor, Student).
+- Accessibility: WCAG AA compliance.
+
+User roles & permissions
+- Admin
+  - Full CRUD on users (students, mentors), groups, tasks and perks.
+  - View all metrics (global, by group, by mentor, by student).
+  - Configure system-wide settings (task templates, perk types).
+- Mentor
+  - CRUD on tasks assigned to their mentees or mentee groups.
+  - View statistics for their mentees (group and individual).
+  - Push tasks to mentees; update or mark tasks complete for mentees when appropriate.
+  - Leave feedback/comments on student tasks.
+- Student
+  - View personal dashboard, calendar, tasks, targets.
+  - Mark tasks as complete; request review; claim perks.
+  - View progress, badges, history, mentor feedback.
+
+Key features (detailed)
+1. Authentication & Onboarding
+   - Signup flows for Admin, Mentor, Student (Admin creates Mentor/Student or invite flow).
+   - Email invites & verification.
+   - Profile pages for Mentors & Students (photo, bio, skills, join date, group tags).
+
+2. Tasks & Scheduling
+   - Task model: title, description, tags, priority, difficulty, estimated time, recurrence (daily/weekly/custom), due date/time, attachments, associated target, status (todo, in-progress, completed, overdue), mentorNotes, studentNotes, score/points.
+   - Assign tasks to: individual student(s), mentee group, or everybody.
+   - Recurrence engine: weekly/daily with exceptions.
+   - When mentor updates a task (content, due date, status), mentees see real-time update; mutations sync to calendar and dashboards.
+
+3. Calendar (GitHub/LeetCode style)
+   - Month view with heatmap-style indicators for days (e.g., number of tasks completed / streak).
+   - Day drilldown: shows tasks due that day with quick actions (mark complete, request review).
+   - Upcoming tasks sidebar: lists next X upcoming tasks sorted by due date.
+   - Click a task from calendar to open side-panel with full details and comments.
+
+4. Targets & Goals
+   - Students set short-term (daily/weekly) and medium-term (monthly/quarterly) targets.
+   - Mentors/admin can set required targets for mentees.
+   - Targets appear on student dashboard as progress bars and as milestones on the calendar.
+   - Auto-evaluation: targets update when student completes associated tasks or manually marks milestones completed.
+
+5. Gamification / Perks
+   - Points for task completion (different points for difficulty/priority).
+   - Badges for achievements (streaks, high accuracy, finishing targets).
+   - Perks: virtual rewards that students can claim with points (profile themes, mentor shoutout, early access to materials).
+   - Admin defines perk catalog (title, cost, available quantity, expiration).
+   - Perk redemption workflow with approvals if needed.
+
+6. Statistics & Analytics
+   - Dashboards:
+     - Admin: global KPIs (active students, completion rate, average points per student, overdue tasks), filterable by group / mentor / time range.
+     - Mentor: mentee group overview (completion %, active streaks, leaderboard), individual drilldowns with timeline and per-task quality/score.
+     - Student: personal progress, streak calendar, targets achieved, feedback summary.
+   - Charts suggested per metric:
+     - Completion rate over time: line chart.
+     - Distribution of task difficulties: stacked bar / donut.
+     - Leaderboard: horizontal bar chart.
+     - Task completion by day-of-week/time-of-day: heatmap.
+     - Progress toward target: radial progress or horizontal progress bar.
+   - Allow CSV export & PDF snapshot for reports.
+
+7. Notifications & Communication
+   - Push: in-app realtime notifications (task assigned/updated/overdue), also email summaries.
+   - Mentors can comment on tasks; students get notified.
+   - Weekly digest email to mentors & admins summarizing progress.
+
+8. Activity Feed & Audit
+   - Immutable activity log for each user showing assignments, completions, edits, perk redemptions.
+   - Admin audit view for system events.
+
+9. Realtime & Performance
+   - Realtime updates via WebSocket for calendars, dashboards, notifications.
+   - Caching for commonly requested aggregated stats; background jobs to recalc heavy analytics periodically.
+   - Pagination + server-side filtering for large cohorts.
+
+10. Security & Privacy
+    - Role-based access control and least privilege.
+    - Secure file storage (S3 or equivalent), signed URLs for attachments.
+    - Rate limits on APIs, input validation, XSS/CSRF protections.
+    - Data export/delete flows for GDPR/Privacy compliance.
+
+Data model (core tables/entities)
+- Users: id, name, email, role, avatar, bio, created_at, last_active.
+- Students: user_id, mentor_id, group_id(s), targets (jsonb).
+- Mentors: user_id, specialties, mentee_list.
+- Groups: id, name, description, mentors[], students[].
+- Tasks: id, title, description, assigner_id, assignees[], group_id, recurrence, due_date, priority, difficulty, points, status, attachments[], created_at, updated_at.
+- Targets: id, owner_id, title, description, target_type, target_value, progress_value, deadline.
+- Perks: id, title, cost_points, quantity, requirements, redemption_history.
+- ActivityLog: id, user_id, action, meta(json), timestamp.
+
+API examples (REST-ish)
+- POST /api/auth/login  (returns JWT)
+- POST /api/users/invite  (Admin invites mentor/student)
+- GET /api/mentors/:id/mentees
+- GET /api/students/:id/tasks?range=2025-09-01,2025-09-30
+- POST /api/tasks  (create/assign task)
+- PUT /api/tasks/:id  (mentor edits task -> real-time push)
+- POST /api/tasks/:id/complete  (student marks complete)
+- GET /api/dashboard/admin?start=...&end=...
+- POST /api/perks/redeem
+
+UX / UI guidance
+- Clean left navigation: Dashboard, Calendar, Tasks, Targets, Mentorship (for mentors), Admin (for admins), Reports.
+- Use cards + micro-interactions. Side-panel for task details.
+- Calendar occupies main viewport with list/agenda on side.
+- Color-coded statuses (Todo, In-progress, Completed, Overdue) and badge counters.
+- Responsive: accessible modals & keyboard navigation.
+
+Acceptance criteria / user stories
+- As a Mentor, when I update a task assigned to a mentee, the mentee sees the update in their calendar within 2 seconds (via realtime).
+- As a Student, I can view my calendar with heatmap indicating completion streaks and click any day for task details.
+- As an Admin, I can view completion rates for any group and any student and export CSV of task completions for a date range.
+- As a Student, claiming a perk deducts points and appears in my redemption history.
+- As a Mentor, I can sort my mentees by completion percentage or points.
+
+Testing & QA
+- Unit tests for business logic (task recurrence, points calc).
+- Integration tests for API endpoints and permission checks.
+- E2E tests for critical flows: onboarding, assign task, complete task, perk redemption.
+- Load test dashboard endpoints for 10k students (approx target scale) and ensure response < 1s for cached endpoints.
+
+Deliverables
+- Functional web app with Admin/Mentor/Student logins.
+- Documentation: API spec (OpenAPI), data model ER diagram, deployment README.
+- Seed script with sample users, groups, tasks, and perks for demo.
+- Automated tests and CI pipeline (GitHub Actions).
+- Optional: Docker compose / deployment guide (Heroku/Netlify + managed DB).
+
+Extra considerations / nice-to-have
+- Leaderboards and social proof widgets.
+- Mentor scheduling (1:1 meeting booking).
+- Integrations: Google Calendar / Slack notifications.
+- Mobile app adaptation or PWA.
+
+Design tokens / color guidance
+- Neutral background, accent color for progress (blue or teal), red for overdue, green for complete.
+- Ensure color contrast for accessibility and support for dark mode.
+
+Implementation priority (MVP)
+1. Authentication, user roles, user & group CRUD.
+2. Task create/assign, simple recurrence, student dashboard.
+3. Calendar month view + task detail side-panel.
+4. Mentor update flow + realtime update to mentees.
+5. Basic stats (completion %, line chart).
+6. Perks system (points + redemption).
+7. Admin dashboard & CSV export.
+8. Tests & deployment.
+
+Notes for the developer/AI
+- Provide both a working frontend and a minimal backend with DB migrations and seed data.
+- Make the calendar behavior and stats easy to demo with seeded example users.
+- When in doubt, prefer clear UX and reliable realtime behavior over fancy visuals.
+
+End of spec.
